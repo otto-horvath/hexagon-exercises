@@ -66,7 +66,8 @@ public final class RatesApiClient implements InterestRateProvider {
                     "Failed to fetch rate for currency=" + currency + " on date=" + date, e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new OperationInterruptedException(e.getMessage(), e);
+            throw new OperationInterruptedException(
+                    "Interrupted while fetching the rate for currency=" + currency + " on date=" + date, e);
         }
     }
 }
