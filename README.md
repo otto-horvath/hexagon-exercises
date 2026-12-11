@@ -163,7 +163,7 @@ optional bonus in week four.
 | 1 | 2. Accrue-interest use case | solved |
 | 1–2 | 3. Month-end payout | solved |
 | 2 | 4. Scheduler as a driving adapter | solved |
-| 2–3 | 5. External API adapters | |
+| 2–3 | 5. External API adapters | solved |
 | 3 | 6. Persistence and outbox | |
 | 3 | 7. HTTP adapter and wiring | |
 | 4 | 8. Modules and a framework *(optional)* | |
@@ -245,7 +245,7 @@ See the [Exercise 4 guide](docs/exercise-4-scheduler-driving-adapter.md) for
 the adapter boundaries, `Clock`-driven catch-up, overlap guard, and lessons
 from the implementation.
 
-### 5. External API adapters
+### 5. External API adapters — solved
 
 Replace the rates and balance fakes with HTTP clients for the external APIs.
 
@@ -256,6 +256,10 @@ Replace the rates and balance fakes with HTTP clients for the external APIs.
 - Test HTTP clients against a stubbed server, not the real service.
 
 **New in this step:** `java.net.http.HttpClient`, Jackson, WireMock.
+
+See the [Exercise 5 guide](docs/exercise-5-external-api-adapters.md) for the
+anti-corruption layer, status mapping, failure types, and lessons from the
+implementation. Retries are deliberately deferred to exercises 6 and 7.
 
 ### 6. Persistence and outbox
 
