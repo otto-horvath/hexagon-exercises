@@ -1,19 +1,27 @@
 package hexagon.interest.adapter.out.balances;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import hexagon.interest.application.port.out.BalanceProvider;
 import hexagon.interest.domain.Money;
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Currency;
 import java.util.Objects;
 
-/** Driven adapter that reads end-of-day balances from the external balance API. */
+/**
+ * Driven adapter that reads end-of-day balances from the external balance API.
+ */
 public final class BalancesApiClient implements BalanceProvider {
     private final URI baseUri;
     private final HttpClient httpClient;
     private final Duration requestTimeout;
+
+    private final ObjectMapper mapper = new ObjectMapper();
 
     public BalancesApiClient(URI baseUri, HttpClient httpClient, Duration requestTimeout) {
         Objects.requireNonNull(baseUri, "baseUri");
@@ -27,6 +35,27 @@ public final class BalancesApiClient implements BalanceProvider {
 
     @Override
     public Money balanceFor(String accountId, Currency currency, LocalDate date) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        try {
+            var uri =
+                    URI.create(baseUri + "/balances?account=" + accountId + "&currency=" + currency + "&date=" + date);
+
+            var request = HttpRequest.newBuilder(uri)
+                    .header("Accept", "application/json")
+                    .timeout(requestTimeout)
+                    .GET()
+                    .build();
+
+            var response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+            var balance = mapper.readValue(response.body(), BalanceResponse.class);
+
+            return new Money(balance.amount(), balance.currency());
+        } catch (IOException e) {
+            return null;
+        } catch (InterruptedException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
+            return null;
+        }
     }
 }
