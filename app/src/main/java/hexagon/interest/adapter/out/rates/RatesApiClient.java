@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import hexagon.interest.application.port.out.ExternalServiceUnavailableException;
 import hexagon.interest.application.port.out.InterestRateProvider;
 import hexagon.interest.application.port.out.OperationInterruptedException;
+import hexagon.interest.application.port.out.RateNotFoundException;
 import hexagon.interest.domain.AnnualRate;
 import java.io.IOException;
 import java.net.URI;
@@ -45,6 +46,10 @@ public final class RatesApiClient implements InterestRateProvider {
                     .build();
 
             var response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 404) {
+                throw new RateNotFoundException("Rate not found for currency=" + currency + " on date=" + date);
+            }
 
             var rateResponse = mapper.readValue(response.body(), RateResponse.class);
 
