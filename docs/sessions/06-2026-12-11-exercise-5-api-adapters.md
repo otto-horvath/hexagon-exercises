@@ -91,6 +91,9 @@ User-reported discoveries and observations:
   the ports, not sealed results and not raw JDK exceptions.
 - Retries were consciously deferred to the scheduler and persistence work of
   exercises 6 and 7.
+- The anti-corruption records were tightened at wrap-up: package-private, and
+  modelling only the fields the adapters consume. Unknown properties are
+  ignored deliberately, with the reason in the mapper configuration.
 
 Deferred or open by agreement: a balances `404` has no distinct meaning yet;
 a `200` with a malformed body is still reported as "unavailable"; retries are

@@ -3,4 +3,5 @@ package hexagon.interest.adapter.out.balances;
 import java.math.BigDecimal;
 import java.util.Currency;
 
-public record BalanceResponse(String accountId, Currency currency, String date, BigDecimal amount) {}
+/** The balance API response, reduced to the fields the adapter consumes. */
+record BalanceResponse(BigDecimal amount, Currency currency) {}

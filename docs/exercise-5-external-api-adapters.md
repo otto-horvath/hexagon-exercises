@@ -28,6 +28,15 @@ Each API response gets its own record inside the adapter package —
 only as domain types. This is the anti-corruption layer in the small: renaming
 an external field changes one record, not the domain.
 
+The records are package-private and model only the fields the adapter
+consumes, which is why `effectiveFrom`, `date` and `accountId` are absent even
+though the APIs send them. To make that legal, each mapper is configured to
+ignore unknown properties once, with the reason in a comment: external APIs add
+fields on their own schedule, and a new field is not a contract break. The
+alternative — mirror every field and validate what was echoed back — is
+stronger, but it needs a failure type for "the service answered about
+something else", so it was deferred rather than half-built.
+
 Jackson is confined to `hexagon.interest.adapter.out`. That is not a
 convention any more; a new ArchUnit rule fails the build if the domain or the
 application ring ever gains a Jackson dependency:
@@ -133,6 +142,13 @@ declares it. Annotations do not inherit, so every subpackage carries its own
 - The two clients duplicate request building and exception translation.
   At two adapters that is acceptable; a base class would couple two unrelated
   APIs more than it saves. A third client is the trigger to revisit.
+- The ACL records were first public full mirrors of the payload, with unused
+  components (`effectiveFrom`, `date`, `accountId`). They are now
+  package-private and model only what the adapter consumes, and the mapper
+  ignores unknown properties deliberately. The stronger alternative — mirror
+  the payload and validate the echoed currency and date — was rejected for now
+  because it needs a "the service answered about something else" failure type.
+  It is the better choice once the API contract is owned or negotiable.
 - JDK status constants were preferred over pulling in a framework `HttpStatus`
   for four integers.
 
@@ -149,6 +165,9 @@ declares it. Annotations do not inherit, so every subpackage carries its own
   explained the least. The adapters now write the message themselves.
 - The `Accept` header was first spelled `Accepts`. The stub does not match on
   headers, so only review caught it.
+- The ACL records were public and mirrored fields nothing consumed. The
+  evaluation flagged it; the records became package-private and minimal, with
+  the leniency made explicit in the mapper instead of implied by the payload.
 - A phantom failure — `AnnualRate[value=0]` after the placeholder return was
   removed — came from stale compiled output; `--rerun-tasks` proved the source
   was correct. The lesson was to suspect the build before rewriting working
@@ -207,4 +226,4 @@ outbox of exercise 6 change about "succeed" for the payout path?
 
 | <img src="assets/remo.svg" width="120" alt="Remo building"> | <img src="assets/remo-red.svg" width="120" alt="Remo red"> | <img src="assets/remo-green.svg" width="120" alt="Remo green"> |
 |---|---|---|
-| **Built it:** two driven HTTP adapters with a stub-server test suite, an anti-corruption record each, named failures, and Jackson fenced into the adapter ring | **Broke it:** a 404 was reported as "service unavailable" through a parse error, balances still swallowed failures while rates threw, and the interruption message was `null` | **Fixed it:** status switches with named constants, mirrored failure handling and tests for both clients, explicit interruption messages, and an ArchUnit rule; 56 tests green |
+| **Built it:** two driven HTTP adapters with a stub-server test suite, an anti-corruption record each, named failures, and Jackson fenced into the adapter ring | **Broke it:** a 404 was reported as "service unavailable" through a parse error, balances still swallowed failures while rates threw, and the interruption message was `null` | **Fixed it:** status switches with named constants, mirrored failure handling and tests for both clients, explicit interruption messages, package-private ACL records that model only what they consume, and an ArchUnit rule; 56 tests green |
