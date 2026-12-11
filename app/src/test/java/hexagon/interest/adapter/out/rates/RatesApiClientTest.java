@@ -4,6 +4,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.notFound;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.serverError;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -12,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import hexagon.interest.application.port.out.error.ExternalServiceUnavailableException;
+import hexagon.interest.application.port.out.error.OperationInterruptedException;
 import hexagon.interest.application.port.out.rate.RateNotFoundException;
 import hexagon.interest.domain.AnnualRate;
 import java.math.BigDecimal;
@@ -79,5 +81,43 @@ class RatesApiClientTest {
                 .isThrownBy(() -> client.rateFor(GBP, LocalDate.of(2026, 10, 21)))
                 .withMessageContaining("GBP")
                 .withMessageContaining("2026-10-21");
+    }
+
+    @Test
+    void reportsAnUnavailableServiceWhenTheApiAnswersWithAnError(WireMockRuntimeInfo wireMock) {
+        stubFor(get(urlPathEqualTo("/rates")).willReturn(serverError()));
+
+        var client = new RatesApiClient(
+                URI.create(wireMock.getHttpBaseUrl()), HttpClient.newHttpClient(), Duration.ofSeconds(2));
+
+        assertThatExceptionOfType(ExternalServiceUnavailableException.class)
+                .isThrownBy(() -> client.rateFor(GBP, DATE))
+                .withMessageContaining("500")
+                .withMessageContaining("GBP");
+    }
+
+    @Test
+    void reportsAnInterruptionAndKeepsTheInterruptFlag(WireMockRuntimeInfo wireMock) {
+        stubFor(get(urlPathEqualTo("/rates")).willReturn(okJson("""
+                        {
+                          "currency": "GBP",
+                          "annualRate": "0.0425",
+                          "effectiveFrom": "2026-10-20"
+                        }
+                        """)));
+
+        var client = new RatesApiClient(
+                URI.create(wireMock.getHttpBaseUrl()), HttpClient.newHttpClient(), Duration.ofSeconds(2));
+
+        Thread.currentThread().interrupt();
+        try {
+            assertThatExceptionOfType(OperationInterruptedException.class)
+                    .isThrownBy(() -> client.rateFor(GBP, DATE))
+                    .withMessageContaining("GBP")
+                    .withCauseInstanceOf(InterruptedException.class);
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+        } finally {
+            Thread.interrupted();
+        }
     }
 }
