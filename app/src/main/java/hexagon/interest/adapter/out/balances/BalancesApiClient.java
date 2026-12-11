@@ -1,5 +1,6 @@
 package hexagon.interest.adapter.out.balances;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import hexagon.interest.application.port.out.balance.BalanceProvider;
 import hexagon.interest.application.port.out.error.ExternalServiceUnavailableException;
@@ -25,7 +26,10 @@ public final class BalancesApiClient implements BalanceProvider {
     private final HttpClient httpClient;
     private final Duration requestTimeout;
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    // External APIs add fields on their own schedule; the ACL models what it
+    // consumes, so unknown properties are ignored deliberately.
+    private final ObjectMapper mapper =
+            new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
     public BalancesApiClient(URI baseUri, HttpClient httpClient, Duration requestTimeout) {
         Objects.requireNonNull(baseUri, "baseUri");
