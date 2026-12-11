@@ -1,0 +1,8 @@
+package hexagon.interest.application.port.out;
+
+/** Thrown when a driven adapter cannot reach its external service or the call times out. */
+public final class ExternalServiceUnavailableException extends RuntimeException {
+    public ExternalServiceUnavailableException(String message, Throwable cause) {
+        super(message, cause);
+    }
+}
