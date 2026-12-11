@@ -76,4 +76,16 @@ class HexagonalArchitectureTest {
         drivingPortRule.check(applicationClasses);
         drivenPortRule.check(applicationClasses);
     }
+
+    @Test
+    void onlyDrivenAdaptersUseJackson() {
+        ArchRule rule = noClasses()
+                .that()
+                .resideOutsideOfPackage("hexagon.interest.adapter.out..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage("com.fasterxml.jackson..");
+
+        rule.check(applicationClasses);
+    }
 }
