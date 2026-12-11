@@ -44,9 +44,9 @@ public final class RatesApiClient implements InterestRateProvider {
 
             var response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
-            var annualRate = mapper.readValue(response.body(), RateResponse.class);
+            var rateResponse = mapper.readValue(response.body(), RateResponse.class);
 
-            return new AnnualRate(annualRate.annualRate());
+            return new AnnualRate(rateResponse.annualRate());
 
         } catch (IOException | InterruptedException e) {
             // TODO Auto-generated catch block
