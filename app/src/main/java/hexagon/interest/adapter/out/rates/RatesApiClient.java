@@ -1,9 +1,13 @@
 package hexagon.interest.adapter.out.rates;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import hexagon.interest.application.port.out.InterestRateProvider;
 import hexagon.interest.domain.AnnualRate;
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Currency;
@@ -14,6 +18,8 @@ public final class RatesApiClient implements InterestRateProvider {
     private final URI baseUri;
     private final HttpClient httpClient;
     private final Duration requestTimeout;
+
+    private final ObjectMapper mapper = new ObjectMapper();
 
     public RatesApiClient(URI baseUri, HttpClient httpClient, Duration requestTimeout) {
         Objects.requireNonNull(baseUri, "baseUri");
@@ -27,6 +33,25 @@ public final class RatesApiClient implements InterestRateProvider {
 
     @Override
     public AnnualRate rateFor(Currency currency, LocalDate date) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        try {
+            var uri = URI.create(baseUri + "/rates?currency=" + currency.getCurrencyCode() + "&date=" + date);
+
+            var request = HttpRequest.newBuilder(uri)
+                    .header("Accept", "application/json")
+                    .timeout(requestTimeout)
+                    .GET()
+                    .build();
+
+            var response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+            var annualRate = mapper.readValue(response.body(), RateResponse.class);
+
+            return new AnnualRate(annualRate.annualRate());
+
+        } catch (IOException | InterruptedException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
+            return null;
+        }
     }
 }
