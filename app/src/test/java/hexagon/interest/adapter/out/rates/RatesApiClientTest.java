@@ -1,0 +1,44 @@
+package hexagon.interest.adapter.out.rates;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
+import com.github.tomakehurst.wiremock.junit5.WireMockTest;
+import hexagon.interest.domain.AnnualRate;
+import java.math.BigDecimal;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.util.Currency;
+import org.junit.jupiter.api.Test;
+
+@WireMockTest
+class RatesApiClientTest {
+    private static final Currency GBP = Currency.getInstance("GBP");
+    private static final LocalDate DATE = LocalDate.of(2026, 10, 20);
+
+    @Test
+    void fetchesTheAnnualRateForACurrencyOnADate(WireMockRuntimeInfo wireMock) {
+        stubFor(get(urlPathEqualTo("/rates"))
+                .withQueryParam("currency", equalTo("GBP"))
+                .withQueryParam("date", equalTo("2026-10-20"))
+                .willReturn(okJson("""
+                        {
+                          "currency": "GBP",
+                          "annualRate": "0.0425",
+                          "effectiveFrom": "2026-10-20"
+                        }
+                        """)));
+
+        var client = new RatesApiClient(
+                URI.create(wireMock.getHttpBaseUrl()), HttpClient.newHttpClient(), Duration.ofSeconds(2));
+
+        assertThat(client.rateFor(GBP, DATE)).isEqualTo(new AnnualRate(new BigDecimal("0.0425")));
+    }
+}
