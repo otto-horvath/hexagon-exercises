@@ -18,6 +18,9 @@ import java.util.Objects;
 
 /** Driven adapter that reads annual rates from the external rates API. */
 public final class RatesApiClient implements InterestRateProvider {
+    private static final int OK = 200;
+    private static final int NOT_FOUND = 404;
+
     private final URI baseUri;
     private final HttpClient httpClient;
     private final Duration requestTimeout;
@@ -47,13 +50,16 @@ public final class RatesApiClient implements InterestRateProvider {
 
             var response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
-            if (response.statusCode() == 404) {
-                throw new RateNotFoundException("Rate not found for currency=" + currency + " on date=" + date);
-            }
-
-            var rateResponse = mapper.readValue(response.body(), RateResponse.class);
-
-            return new AnnualRate(rateResponse.annualRate());
+            return switch (response.statusCode()) {
+                case OK ->
+                    new AnnualRate(mapper.readValue(response.body(), RateResponse.class)
+                            .annualRate());
+                case NOT_FOUND ->
+                    throw new RateNotFoundException("Rate not found for currency=" + currency + " on date=" + date);
+                default ->
+                    throw new ExternalServiceUnavailableException("Rates API answered " + response.statusCode()
+                            + " for currency=" + currency + " on date=" + date);
+            };
 
         } catch (IOException e) {
             throw new ExternalServiceUnavailableException(
