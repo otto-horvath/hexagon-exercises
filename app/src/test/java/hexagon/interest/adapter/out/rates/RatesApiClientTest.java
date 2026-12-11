@@ -6,13 +6,16 @@ import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
+import hexagon.interest.application.port.out.ExternalServiceUnavailableException;
 import hexagon.interest.domain.AnnualRate;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Currency;
@@ -40,5 +43,23 @@ class RatesApiClientTest {
                 URI.create(wireMock.getHttpBaseUrl()), HttpClient.newHttpClient(), Duration.ofSeconds(2));
 
         assertThat(client.rateFor(GBP, DATE)).isEqualTo(new AnnualRate(new BigDecimal("0.0425")));
+    }
+
+    @Test
+    void reportsAnUnavailableServiceWhenTheCallTimesOut(WireMockRuntimeInfo wireMock) {
+        stubFor(get(urlPathEqualTo("/rates")).willReturn(okJson("""
+                        {
+                          "currency": "GBP",
+                          "annualRate": "0.0425",
+                          "effectiveFrom": "2026-10-20"
+                        }
+                        """).withFixedDelay(2000)));
+
+        var client = new RatesApiClient(
+                URI.create(wireMock.getHttpBaseUrl()), HttpClient.newHttpClient(), Duration.ofMillis(200));
+
+        assertThatExceptionOfType(ExternalServiceUnavailableException.class)
+                .isThrownBy(() -> client.rateFor(GBP, DATE))
+                .withCauseInstanceOf(HttpTimeoutException.class);
     }
 }
