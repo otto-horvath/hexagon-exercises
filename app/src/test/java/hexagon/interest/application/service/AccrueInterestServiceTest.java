@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import hexagon.interest.application.port.in.AccrueInterestCommand;
-import hexagon.interest.application.port.out.AccrualRepository;
-import hexagon.interest.application.port.out.BalanceProvider;
-import hexagon.interest.application.port.out.InterestRateProvider;
+import hexagon.interest.application.port.out.accrual.AccrualRepository;
+import hexagon.interest.application.port.out.balance.BalanceProvider;
+import hexagon.interest.application.port.out.rate.InterestRateProvider;
 import hexagon.interest.domain.AnnualRate;
 import hexagon.interest.domain.Money;
 import java.math.BigDecimal;

@@ -3,9 +3,9 @@ package hexagon.interest.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import hexagon.interest.application.port.in.PayMonthlyInterestCommand;
-import hexagon.interest.application.port.out.AccrualRepository;
-import hexagon.interest.application.port.out.InterestEventPublisher;
-import hexagon.interest.application.port.out.PayoutRepository;
+import hexagon.interest.application.port.out.accrual.AccrualRepository;
+import hexagon.interest.application.port.out.event.InterestEventPublisher;
+import hexagon.interest.application.port.out.payout.PayoutRepository;
 import hexagon.interest.domain.Accrual;
 import hexagon.interest.domain.InterestPaid;
 import hexagon.interest.domain.InterestPayout;

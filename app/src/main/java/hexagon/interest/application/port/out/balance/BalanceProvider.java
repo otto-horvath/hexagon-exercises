@@ -1,4 +1,4 @@
-package hexagon.interest.application.port.out;
+package hexagon.interest.application.port.out.balance;
 
 import hexagon.interest.domain.Money;
 import java.time.LocalDate;

@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
-import hexagon.interest.application.port.out.ExternalServiceUnavailableException;
+import hexagon.interest.application.port.out.error.ExternalServiceUnavailableException;
 import hexagon.interest.domain.Money;
 import java.math.BigDecimal;
 import java.net.URI;

@@ -1,4 +1,4 @@
-package hexagon.interest.application.port.out;
+package hexagon.interest.application.port.out.rate;
 
 import hexagon.interest.domain.AnnualRate;
 import java.time.LocalDate;

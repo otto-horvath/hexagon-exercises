@@ -1,4 +1,4 @@
-package hexagon.interest.application.port.out;
+package hexagon.interest.application.port.out.accrual;
 
 import hexagon.interest.domain.Accrual;
 import hexagon.interest.domain.Money;

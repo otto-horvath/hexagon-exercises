@@ -1,9 +1,9 @@
 package hexagon.interest.adapter.out.balances;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import hexagon.interest.application.port.out.BalanceProvider;
-import hexagon.interest.application.port.out.ExternalServiceUnavailableException;
-import hexagon.interest.application.port.out.OperationInterruptedException;
+import hexagon.interest.application.port.out.balance.BalanceProvider;
+import hexagon.interest.application.port.out.error.ExternalServiceUnavailableException;
+import hexagon.interest.application.port.out.error.OperationInterruptedException;
 import hexagon.interest.domain.Money;
 import java.io.IOException;
 import java.net.URI;
