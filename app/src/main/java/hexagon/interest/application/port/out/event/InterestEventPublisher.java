@@ -1,4 +1,4 @@
-package hexagon.interest.application.port.out;
+package hexagon.interest.application.port.out.event;
 
 import hexagon.interest.domain.InterestPaid;
 

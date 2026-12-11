@@ -1,10 +1,10 @@
 package hexagon.interest.adapter.out.rates;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import hexagon.interest.application.port.out.ExternalServiceUnavailableException;
-import hexagon.interest.application.port.out.InterestRateProvider;
-import hexagon.interest.application.port.out.OperationInterruptedException;
-import hexagon.interest.application.port.out.RateNotFoundException;
+import hexagon.interest.application.port.out.error.ExternalServiceUnavailableException;
+import hexagon.interest.application.port.out.error.OperationInterruptedException;
+import hexagon.interest.application.port.out.rate.InterestRateProvider;
+import hexagon.interest.application.port.out.rate.RateNotFoundException;
 import hexagon.interest.domain.AnnualRate;
 import java.io.IOException;
 import java.net.URI;
