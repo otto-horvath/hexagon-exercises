@@ -19,6 +19,8 @@ import java.util.Objects;
  * Driven adapter that reads end-of-day balances from the external balance API.
  */
 public final class BalancesApiClient implements BalanceProvider {
+    private static final int OK = 200;
+
     private final URI baseUri;
     private final HttpClient httpClient;
     private final Duration requestTimeout;
@@ -49,14 +51,21 @@ public final class BalancesApiClient implements BalanceProvider {
 
             var response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
-            var balance = mapper.readValue(response.body(), BalanceResponse.class);
-
-            return new Money(balance.amount(), balance.currency());
+            return switch (response.statusCode()) {
+                case OK -> {
+                    var balance = mapper.readValue(response.body(), BalanceResponse.class);
+                    yield new Money(balance.amount(), balance.currency());
+                }
+                default ->
+                    throw new ExternalServiceUnavailableException("Balance API answered " + response.statusCode()
+                            + " for account=" + accountId + " on date=" + date);
+            };
         } catch (IOException e) {
             throw new ExternalServiceUnavailableException("Failed to load balance for account=" + accountId, e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new OperationInterruptedException(e.getMessage(), e);
+            throw new OperationInterruptedException(
+                    "Interrupted while loading the balance for account=" + accountId + " on date=" + date, e);
         }
     }
 }
