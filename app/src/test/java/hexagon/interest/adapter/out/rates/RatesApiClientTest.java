@@ -2,6 +2,7 @@ package hexagon.interest.adapter.out.rates;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.notFound;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
@@ -11,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import hexagon.interest.application.port.out.ExternalServiceUnavailableException;
+import hexagon.interest.application.port.out.RateNotFoundException;
 import hexagon.interest.domain.AnnualRate;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -61,5 +63,21 @@ class RatesApiClientTest {
         assertThatExceptionOfType(ExternalServiceUnavailableException.class)
                 .isThrownBy(() -> client.rateFor(GBP, DATE))
                 .withCauseInstanceOf(HttpTimeoutException.class);
+    }
+
+    @Test
+    void reportsAMissingRateWhenTheServiceHasNoneForTheRequestedCurrencyAndDate(WireMockRuntimeInfo wireMock) {
+        stubFor(get(urlPathEqualTo("/rates"))
+                .withQueryParam("currency", equalTo("GBP"))
+                .withQueryParam("date", equalTo("2026-10-21"))
+                .willReturn(notFound()));
+
+        var client = new RatesApiClient(
+                URI.create(wireMock.getHttpBaseUrl()), HttpClient.newHttpClient(), Duration.ofSeconds(2));
+
+        assertThatExceptionOfType(RateNotFoundException.class)
+                .isThrownBy(() -> client.rateFor(GBP, LocalDate.of(2026, 10, 21)))
+                .withMessageContaining("GBP")
+                .withMessageContaining("2026-10-21");
     }
 }
