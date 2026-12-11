@@ -2,6 +2,8 @@ package hexagon.interest.adapter.out.balances;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import hexagon.interest.application.port.out.BalanceProvider;
+import hexagon.interest.application.port.out.ExternalServiceUnavailableException;
+import hexagon.interest.application.port.out.OperationInterruptedException;
 import hexagon.interest.domain.Money;
 import java.io.IOException;
 import java.net.URI;
@@ -51,11 +53,10 @@ public final class BalancesApiClient implements BalanceProvider {
 
             return new Money(balance.amount(), balance.currency());
         } catch (IOException e) {
-            return null;
+            throw new ExternalServiceUnavailableException("Failed to load balance for account=" + accountId, e);
         } catch (InterruptedException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
-            return null;
+            Thread.currentThread().interrupt();
+            throw new OperationInterruptedException(e.getMessage(), e);
         }
     }
 }

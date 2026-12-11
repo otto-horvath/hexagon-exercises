@@ -6,13 +6,16 @@ import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
+import hexagon.interest.application.port.out.ExternalServiceUnavailableException;
 import hexagon.interest.domain.Money;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Currency;
@@ -43,5 +46,24 @@ class BalancesApiClientTest {
                 URI.create(wireMock.getHttpBaseUrl()), HttpClient.newHttpClient(), Duration.ofSeconds(2));
 
         assertThat(client.balanceFor(ACCOUNT_ID, GBP, DATE)).isEqualTo(new Money(new BigDecimal("36500.00"), GBP));
+    }
+
+    @Test
+    void reportsAnUnavailableServiceWhenTheCallTimesOut(WireMockRuntimeInfo wireMock) {
+        stubFor(get(urlPathEqualTo("/balances")).willReturn(okJson("""
+                        {
+                          "accountId": "account-123",
+                          "currency": "GBP",
+                          "date": "2026-10-20",
+                          "amount": "36500.00"
+                        }
+                        """).withFixedDelay(2000)));
+
+        var client = new BalancesApiClient(
+                URI.create(wireMock.getHttpBaseUrl()), HttpClient.newHttpClient(), Duration.ofMillis(200));
+
+        assertThatExceptionOfType(ExternalServiceUnavailableException.class)
+                .isThrownBy(() -> client.balanceFor(ACCOUNT_ID, GBP, DATE))
+                .withCauseInstanceOf(HttpTimeoutException.class);
     }
 }
