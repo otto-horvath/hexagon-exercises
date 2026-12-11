@@ -1,7 +1,9 @@
 package hexagon.interest.adapter.out.rates;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import hexagon.interest.application.port.out.ExternalServiceUnavailableException;
 import hexagon.interest.application.port.out.InterestRateProvider;
+import hexagon.interest.application.port.out.OperationInterruptedException;
 import hexagon.interest.domain.AnnualRate;
 import java.io.IOException;
 import java.net.URI;
@@ -48,10 +50,12 @@ public final class RatesApiClient implements InterestRateProvider {
 
             return new AnnualRate(rateResponse.annualRate());
 
-        } catch (IOException | InterruptedException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
-            return null;
+        } catch (IOException e) {
+            throw new ExternalServiceUnavailableException(
+                    "Failed to fetch rate for currency=" + currency + " on date=" + date, e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new OperationInterruptedException(e.getMessage(), e);
         }
     }
 }
